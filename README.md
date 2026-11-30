@@ -1,14 +1,8 @@
-# <p align="center">
+<p align="center">
+  <img src="assets/icon-only.png" width="120" alt="Icona di Prevenire">
+</p>
 
-# &#x20; <img src="assets/icon-only.png" width="120" alt="Icona di Prevenire">
-
-# </p>
-
-# 
-
-# \# Prevenire
-
-
+# Prevenire
 
 Promemoria semplice per pillole, gocce, integratori e farmaci, pensato per essere facile da usare e da leggere.
 L'ho creata per provare a costruire un'app Android completa: è gratuita, senza account, senza pubblicità e senza internet, e tutto resta sul telefono.
