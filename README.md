@@ -2,16 +2,20 @@
 
 # &#x20; <img src="assets/icon-only.png" width="120" alt="Icona di Prevenire">
 
-</p>
-Prevenire
-===
+# </p>
+
+# 
+
+# \# Prevenire
+
+
 
 Promemoria semplice per pillole, gocce, integratori e farmaci, pensato per essere facile da usare e da leggere.
 L'ho creata per provare a costruire un'app Android completa: è gratuita, senza account, senza pubblicità e senza internet, e tutto resta sul telefono.
 
 Il logo è un'orchidea e il colore principale è il rosso, ma si può cambiare tutto (vedi [Personalizzare](#personalizzare)).
 
-> \*\*Attenzione:\*\* Prevenire è un semplice promemoria, non un dispositivo medico. Non sostituisce il parere del medico
+> \\\*\\\*Attenzione:\\\*\\\* Prevenire è un semplice promemoria, non un dispositivo medico. Non sostituisce il parere del medico
 > e non garantisce che una notifica arrivi sempre: il risparmio energetico di alcuni telefoni può ritardarle o bloccarle.
 
 ## Cosa fa
@@ -57,7 +61,7 @@ Dopo ogni modifica a `www/index.html` esegui `npx cap sync android` e rifai l'AP
 
 ## Personalizzare
 
-**Nome dell'app.** In Android Studio apri `app/res/values/strings.xml` e cambia il testo di `app\_name` e `title\_activity\_main`.
+**Nome dell'app.** In Android Studio apri `app/res/values/strings.xml` e cambia il testo di `app\\\_name` e `title\\\_activity\\\_main`.
 Facoltativo: cambia anche `appName` in `capacitor.config.json`.
 
 **Logo.** Sostituisci i tre file in `assets/` (`icon-only.png`, `icon-foreground.png`, `icon-background.png`, tutti 1024×1024 px), poi:
@@ -68,7 +72,7 @@ npx capacitor-assets generate --android
 
 Il logo in primo piano (`icon-foreground.png`) deve restare nella parte centrale dell'immagine, perché Android ritaglia i bordi.
 
-**Colori.** In `www/index.html`, all'inizio, le variabili `:root` definiscono il tema chiaro (`--rosso`, `--pieno`, `--carta`, `--testa`, ...) e `\[data-tema=scuro]` il tema scuro.
+**Colori.** In `www/index.html`, all'inizio, le variabili `:root` definiscono il tema chiaro (`--rosso`, `--pieno`, `--carta`, `--testa`, ...) e `\\\[data-tema=scuro]` il tema scuro.
 I colori tra cui si sceglie nei promemoria sono nella lista `COLORI` (con i nomi in `CNOMI`).
 
 **Dimensione del testo.** In `www/index.html`, la regola `body{font:20px/1.35 ...}` imposta la dimensione di base: aumentala per rendere tutto più grande.
