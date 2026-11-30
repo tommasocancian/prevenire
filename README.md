@@ -14,6 +14,12 @@ Il logo è un'orchidea e il colore principale è il rosso, ma si può cambiare t
 
 ## Cosa fa
 
+<p align="center">
+  <img src="assets/screenshots/oggi.png" width="220" alt="Schermata Oggi">
+  <img src="assets/screenshots/calendario.png" width="220" alt="Calendario">
+  <img src="assets/screenshots/promemoria.png" width="220" alt="Promemoria">
+</p>
+
 * **Oggi**: l'elenco di ciò che c'è da prendere, con il pulsante "L'ho preso" e il conteggio della giornata.
 * **Sposta solo per oggi**: come "Posticipa" di Google Calendar, sposta una dose più avanti solo per oggi senza cambiare il promemoria di sempre.
 * **Calendario**: un pallino per ogni promemoria in ogni giorno (pieno = preso, mezzo = in parte, vuoto = non preso). Toccando un giorno passato si può segnare ciò che ci si era dimenticati di spuntare.
