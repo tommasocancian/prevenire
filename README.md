@@ -20,22 +20,22 @@ Il logo è un'orchidea e il colore principale è il rosso, ma si può cambiare t
   <img src="assets/screenshots/promemoria.png" width="220" alt="Promemoria">
 </p>
 
-* **Oggi**: l'elenco di ciò che c'è da prendere, con il pulsante "L'ho preso" e il conteggio della giornata.
-* **Sposta solo per oggi**: come "Posticipa" di Google Calendar, sposta una dose più avanti solo per oggi senza cambiare il promemoria di sempre.
-* **Calendario**: un pallino per ogni promemoria in ogni giorno (pieno = preso, mezzo = in parte, vuoto = non preso). Toccando un giorno passato si può segnare ciò che ci si era dimenticati di spuntare.
-* **Promemoria**: più voci al giorno, con nome, dose o note, più orari (sempre in 24 ore), giorni della settimana, data di inizio e di fine. Scorrendo una voce verso sinistra compaiono *Modifica* ed *Elimina*.
-* **Colore per ogni promemoria** (6 colori morbidi) e tema chiaro, scuro o automatico, con colori poco abbaglianti.
-* Se una dose è già stata segnata come presa prima dell'orario, la notifica di quel giorno non suona.
-* Le notifiche arrivano anche a schermo spento e sugli smartband collegati al telefono (se la loro app inoltra le notifiche).
+- **Oggi**: l'elenco di ciò che c'è da prendere, con il pulsante "L'ho preso" e il conteggio della giornata.
+- **Sposta solo per oggi**: come "Posticipa" di Google Calendar, sposta una dose più avanti solo per oggi senza cambiare il promemoria di sempre.
+- **Calendario**: un pallino per ogni promemoria in ogni giorno (pieno = preso, mezzo = in parte, vuoto = non preso). Toccando un giorno passato si può segnare ciò che ci si era dimenticati di spuntare.
+- **Promemoria**: più voci al giorno, con nome, dose o note, più orari (sempre in 24 ore), ripetizione con "Ripeti ogni N giorni / settimane / mesi / anni" (ad esempio una volta al mese o ogni due settimane, scegliendo i giorni), data di inizio e di fine. Scorrendo una voce verso sinistra compaiono *Modifica* ed *Elimina*.
+- **Colore per ogni promemoria** (6 colori morbidi) e tema chiaro, scuro o automatico, con colori poco abbaglianti.
+- Se una dose è già stata segnata come presa prima dell'orario, la notifica di quel giorno non suona.
+- Le notifiche arrivano anche a schermo spento e sugli smartband collegati al telefono (se la loro app inoltra le notifiche).
 
 ## Installare l'app (solo Android)
 
 1. Vai nella sezione **Releases** di questo repository e scarica `app-debug.apk`.
 2. Aprilo dal telefono (ad esempio da **File → Download**) e consenti l'installazione da questa fonte.
-Se Google Play Protect avvisa che l'app non è verificata, scegli *Installa comunque*: è una versione di prova non firmata. Sui Samsung recenti può servire spegnere per un momento *Auto Blocker*.
+   Se Google Play Protect avvisa che l'app non è verificata, scegli *Installa comunque*: è una versione di prova non firmata. Sui Samsung recenti può servire spegnere per un momento *Auto Blocker*.
 3. Alla prima apertura accetta le notifiche e, se compare, il permesso per **Sveglie e promemoria**.
 4. Imposta la batteria su **Senza restrizioni**: *Impostazioni → App → Prevenire → Batteria*.
-Sui telefoni Huawei, Xiaomi, Oppo e simili serve anche abilitare l'avvio automatico e l'esecuzione in background, altrimenti le notifiche possono non arrivare a schermo spento.
+   Sui telefoni Huawei, Xiaomi, Oppo e simili serve anche abilitare l'avvio automatico e l'esecuzione in background, altrimenti le notifiche possono non arrivare a schermo spento.
 5. Fai una prova con un promemoria a 2-3 minuti da ora, con lo schermo bloccato.
 
 I dati (promemoria e spunte) sono salvati solo sul telefono: se disinstalli l'app, si perdono.
@@ -82,12 +82,11 @@ Se vuoi pubblicare una tua versione, cambialo in `capacitor.config.json`, in `an
 
 ## Limiti noti
 
-* Solo Android. Non c'è una versione per iPhone (su iPhone esistono già i Promemoria di Apple).
-* Se il telefono mette l'app in sospensione, le notifiche possono arrivare in ritardo o non arrivare: controlla le impostazioni della batteria.
-* Se elimini un promemoria, sparisce anche dal suo storico nel calendario. Se ne cambi giorni o orari, i giorni passati si ricalcolano con le impostazioni nuove.
-* Non c'è nessun backup dei dati.
+- Solo Android. Non c'è una versione per iPhone (su iPhone esistono già i Promemoria di Apple).
+- Se il telefono mette l'app in sospensione, le notifiche possono arrivare in ritardo o non arrivare: controlla le impostazioni della batteria.
+- Se elimini un promemoria, sparisce anche dal suo storico nel calendario. Se ne cambi giorni o orari, i giorni passati si ricalcolano con le impostazioni nuove.
+- Non c'è nessun backup dei dati.
 
 ## Licenza
 
 [MIT](LICENSE): puoi usare, modificare e ridistribuire l'app liberamente, anche per uso personale o regalarla a qualcuno.
-

@@ -91,6 +91,10 @@ select:focus{border-color:var(--rosso);outline:none}
 .foglio{width:100%;max-height:100%;overflow-y:auto;background:var(--carta);border-radius:22px 22px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 20px)}
 .foglio h2{font-size:1.3rem}
 .piccolo{color:var(--tenue);font-size:1rem;margin-top:4px}
+.modi{display:flex;flex-direction:column;gap:8px}
+.modo{min-height:56px;padding:0 16px;border-radius:14px;border:3px solid var(--bordo);background:var(--campo);font-weight:700;font-size:1.05rem;text-align:left;cursor:pointer}
+.modo.sel{background:var(--pieno);border-color:var(--pieno);color:#fff}
+#ogniN{width:100%}
 nav{display:flex;border-top:3px solid var(--bordo);background:var(--campo);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;height:66px;border:0;background:none;font-weight:700;font-size:1.15rem;color:var(--tenue);cursor:pointer}
 nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 0 var(--rosso)}
@@ -146,9 +150,14 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     <label>A che ora?</label>
     <div id="orari"></div>
     <button class="btn" id="piuOra">+ Aggiungi un altro orario</button>
-    <label>In quali giorni?</label>
-    <div class="giorni" id="giorni"></div>
-    <button class="btn" id="tutti" style="margin-top:12px">Tutti i giorni</button>
+    <label>Ripeti ogni</label>
+    <div class="riga"><select id="ogniN" aria-label="Ogni quanto"></select><select id="ogniU" aria-label="Unità di tempo"></select></div>
+    <p class="piccolo" id="ogniNota"></p>
+    <div id="bGiorni">
+      <label>In quali giorni?</label>
+      <div class="giorni" id="giorni"></div>
+      <button class="btn" id="tutti" style="margin-top:12px">Tutti i giorni</button>
+    </div>
     <label for="da">Dal giorno</label>
     <input type="date" id="da">
     <label for="a">Fino al giorno (facoltativo)</label>
@@ -197,7 +206,34 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
   try { db = JSON.parse(localStorage.getItem(KEY)) || db; } catch (e) {}
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 
-  const attivo = (it, d) => it.days.includes(d.getDay()) && (!it.start || iso(d) >= it.start) && (!it.end || iso(d) <= it.end);
+  const attivo = (it, d) => {
+    const k = iso(d);
+    if ((it.start && k < it.start) || (it.end && k > it.end)) return false;
+    const r = it.ripeti || 'sett', n = it.ogni || 1;
+    const base = new Date((it.start || it.creato) + 'T12:00:00'), dd = new Date(k + 'T12:00:00');
+    if (r === 'giorni') { const dif = Math.round((dd - base) / 86400000); return dif >= 0 && dif % n === 0; }
+    if (r === 'sett') {
+      if (!it.days.includes(d.getDay())) return false;
+      if (n === 1) return true;
+      const lun = x => { const y = new Date(x); y.setDate(y.getDate() - (y.getDay() + 6) % 7); return y; };
+      const sett = Math.round((lun(dd) - lun(base)) / 604800000);
+      return sett >= 0 && sett % n === 0;
+    }
+    const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), gg = Math.min(base.getDate(), ultimo);
+    if (r === 'mesi') {
+      const mesi = (d.getFullYear() - base.getFullYear()) * 12 + d.getMonth() - base.getMonth();
+      return mesi >= 0 && mesi % n === 0 && d.getDate() === gg;
+    }
+    const anni = d.getFullYear() - base.getFullYear();
+    return anni >= 0 && anni % n === 0 && d.getMonth() === base.getMonth() && d.getDate() === gg;
+  };
+  const ripetiTxt = it => {
+    const r = it.ripeti || 'sett', n = it.ogni || 1, dt = it.start || it.creato, gg = Number(dt.slice(8, 10));
+    if (r === 'sett') return n === 1 ? giorniTxt(it.days) : 'Ogni ' + n + ' settimane: ' + giorniTxt(it.days);
+    if (r === 'giorni') return n === 1 ? 'Ogni giorno' : 'Ogni ' + n + ' giorni';
+    if (r === 'mesi') return (n === 1 ? 'Ogni mese' : 'Ogni ' + n + ' mesi') + ', il ' + gg;
+    return (n === 1 ? 'Ogni anno' : 'Ogni ' + n + ' anni') + ', il ' + gg + ' ' + MESI[Number(dt.slice(5, 7)) - 1];
+  };
   const giorniTxt = a => a.length === 7 ? 'Ogni giorno' : ORD.filter(d => a.includes(d)).map(d => NOMI[d].slice(0, 3)).join(', ');
 
   const ORE = Array.from({ length: 24 }, (_, i) => z(i)), MIN = Array.from({ length: 60 }, (_, i) => z(i));
@@ -211,7 +247,7 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
   db.spost = db.spost || {};
   Object.keys(db.spost).forEach(k => { if (k < iso(new Date())) delete db.spost[k]; });
   store();
-  let editId = null, orari = [], giorni = [], colore = '';
+  let editId = null, orari = [], giorni = [], colore = '', ripeti = 'sett', ogni = 1;
 
   // ---------- Schermate ----------
   function vai(v) {
@@ -245,7 +281,7 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     $('#sotto').textContent = '';
     $('#conta').textContent = '';
     $('#elenco').innerHTML = db.items.length ? db.items.map(it =>
-      `<li class="sw"><div class="azioni"><button class="mod" data-mod="${it.id}">Modifica</button><button class="del" data-del="${it.id}">Elimina</button></div><button class="voce" style="--c:${it.color || COLORI[0]}" data-id="${it.id}"><b>${esc(it.name)}</b><span>${it.times.join(', ')}</span><span>${giorniTxt(it.days)}</span></button></li>`
+      `<li class="sw"><div class="azioni"><button class="mod" data-mod="${it.id}">Modifica</button><button class="del" data-del="${it.id}">Elimina</button></div><button class="voce" style="--c:${it.color || COLORI[0]}" data-id="${it.id}"><b>${esc(it.name)}</b><span>${it.times.join(', ')}</span><span>${ripetiTxt(it)}</span></button></li>`
     ).join('') + '<li class="vuoto suggerimento">Scorri un promemoria verso sinistra per modificarlo o eliminarlo.</li>' : '<li class="vuoto">Non hai ancora nessun promemoria.</li>';
   }
 
@@ -254,12 +290,13 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     const it = db.items.find(x => x.id === id) || { name: '', note: '', times: ['08:00'], days: [], start: iso(new Date()), end: '' };
     $('#nome').value = it.name; $('#nota').value = it.note || '';
     orari = [...it.times]; giorni = [...it.days]; colore = it.color || nuovoColore();
+    ripeti = it.ripeti || 'sett'; ogni = it.ogni || 1;
     $('#da').value = it.start || ''; $('#a').value = it.end || '';
     $('#err').textContent = '';
     $('#elimina').style.display = id ? 'block' : 'none';
     $('#titolo').textContent = id ? 'Modifica' : 'Nuovo promemoria';
     $('#sotto').textContent = ''; $('#conta').textContent = '';
-    disegna(); colori(); vai('form');
+    disegna(); colori(); modi(); vai('form');
   }
 
   function disegna() {
@@ -335,10 +372,11 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     const err = m => { $('#err').textContent = m; };
     if (!name) return err('Scrivi cosa deve prendere.');
     if (!t.length) return err('Scegli almeno un orario.');
-    if (!giorni.length) return err('Scegli almeno un giorno.');
+    if (ripeti === 'sett' && !giorni.length) return err('Scegli almeno un giorno.');
+    if (ripeti !== 'sett' && !start) return err('Scegli il giorno di inizio.');
     if (start && end && end < start) return err('La data di fine è prima di quella di inizio.');
     const vecchio = db.items.find(x => x.id === editId);
-    const it = { id: editId || Date.now().toString(36), name, note: $('#nota').value.trim(), times: t, days: [...giorni], start, end, color: colore, creato: vecchio ? vecchio.creato : iso(new Date()) };
+    const it = { id: editId || Date.now().toString(36), name, note: $('#nota').value.trim(), times: t, days: ripeti === 'sett' ? [...giorni] : [], ripeti, ogni, start, end, color: colore, creato: vecchio ? vecchio.creato : iso(new Date()) };
     const i = db.items.findIndex(x => x.id === editId);
     if (i >= 0) db.items[i] = it; else db.items.push(it);
     store(); pianifica(); vai('lista');
@@ -376,7 +414,9 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
       // oggi non deve suonare se è già preso o spostato (e il suo orario non è ancora passato)
       const salta = (it, t) => t > oraAdesso && (presOggi[it.id + '|' + t] || (spOggi[it.id + '|' + t] && spOggi[it.id + '|' + t] !== t));
       db.items.forEach(it => {
-        const fisso = !it.end && (!it.start || it.start <= iso(oggiZ)); // ripete ogni settimana
+        const fisso = (!it.ripeti || it.ripeti === 'sett') && (it.ogni || 1) === 1 && !it.end && (!it.start || it.start <= iso(oggiZ)); // ripete ogni settimana
+        const n = it.ogni || 1;
+        const orizzonte = it.ripeti === 'anni' ? Math.min(366 * n + 5, 2000) : it.ripeti === 'mesi' ? Math.max(400, 62 * n) : it.ripeti === 'giorni' ? Math.max(120, 3 * n) : Math.max(60, 14 * n);
         it.times.forEach(t => {
           const [h, m] = t.split(':').map(Number);
           const base = { title: it.name, body: it.note || "È ora di prenderlo", channelId: 'promemoria' };
@@ -393,7 +433,7 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
               }
             });
           } else {
-            for (let i = 0; i < 60; i++) {
+            for (let i = 0; i < orizzonte; i++) {
               const d = new Date(oggiZ); d.setDate(d.getDate() + i);
               if (!attivo(it, d) || (i === 0 && salta(it, t))) continue;
               const at = new Date(d); at.setHours(h, m, 0, 0);
@@ -445,6 +485,23 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     if (e.target.id === 'spTorna') impostaSposta(spKey.split('|')[1]);
     if (e.target.id === 'spChiudi' || e.target.id === 'sposta') $('#sposta').hidden = true;
   };
+
+  // ---------- Ripeti ogni ----------
+  const UNITA = { giorni: ['giorno', 'giorni', 60], sett: ['settimana', 'settimane', 12], mesi: ['mese', 'mesi', 12], anni: ['anno', 'anni', 5] };
+  function modi() {
+    const max = UNITA[ripeti][2];
+    if (ogni > max) ogni = 1;
+    $('#ogniN').innerHTML = Array.from({ length: max }, (_, i) => i + 1).map(n => `<option value="${n}"${n === ogni ? ' selected' : ''}>${n}</option>`).join('');
+    $('#ogniU').innerHTML = Object.keys(UNITA).map(v => `<option value="${v}"${v === ripeti ? ' selected' : ''}>${UNITA[v][ogni === 1 ? 0 : 1]}</option>`).join('');
+    $('#bGiorni').hidden = ripeti !== 'sett';
+    $('#ogniNota').textContent =
+      ripeti === 'giorni' && ogni > 1 ? 'Si conta a partire dal giorno di inizio.' :
+      ripeti === 'sett' && ogni > 1 ? 'Si conta a partire dalla settimana del giorno di inizio.' :
+      ripeti === 'mesi' ? "Nello stesso giorno del mese del giorno di inizio (se il mese è più corto, l'ultimo giorno)." :
+      ripeti === 'anni' ? 'Nello stesso giorno e mese del giorno di inizio.' : '';
+  }
+  $('#ogniN').onchange = e => { ogni = +e.target.value; modi(); };
+  $('#ogniU').onchange = e => { ripeti = e.target.value; modi(); };
 
   // ---------- Colore del promemoria ----------
   function nuovoColore() { return COLORI.find(c => !db.items.some(x => x.color === c)) || COLORI[db.items.length % COLORI.length]; }
