@@ -150,6 +150,9 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     <label>A che ora?</label>
     <div id="orari"></div>
     <button class="btn" id="piuOra">+ Aggiungi un altro orario</button>
+    <label>Se non l'ho ancora preso</label>
+    <button class="btn" id="solleciti"></button>
+    <p class="piccolo">La notifica si ripete dopo 30 e dopo 60 minuti, solo se non lo segni come preso.</p>
     <label>Ripeti ogni</label>
     <div class="riga"><select id="ogniN" aria-label="Ogni quanto"></select><select id="ogniU" aria-label="Unità di tempo"></select></div>
     <p class="piccolo" id="ogniNota"></p>
@@ -247,7 +250,7 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
   db.spost = db.spost || {};
   Object.keys(db.spost).forEach(k => { if (k < iso(new Date())) delete db.spost[k]; });
   store();
-  let editId = null, orari = [], giorni = [], colore = '', ripeti = 'sett', ogni = 1;
+  let editId = null, orari = [], giorni = [], colore = '', ripeti = 'sett', ogni = 1, solleciti = true;
 
   // ---------- Schermate ----------
   function vai(v) {
@@ -290,13 +293,13 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     const it = db.items.find(x => x.id === id) || { name: '', note: '', times: ['08:00'], days: [], start: iso(new Date()), end: '' };
     $('#nome').value = it.name; $('#nota').value = it.note || '';
     orari = [...it.times]; giorni = [...it.days]; colore = it.color || nuovoColore();
-    ripeti = it.ripeti || 'sett'; ogni = it.ogni || 1;
+    ripeti = it.ripeti || 'sett'; ogni = it.ogni || 1; solleciti = it.solleciti !== false;
     $('#da').value = it.start || ''; $('#a').value = it.end || '';
     $('#err').textContent = '';
     $('#elimina').style.display = id ? 'block' : 'none';
     $('#titolo').textContent = id ? 'Modifica' : 'Nuovo promemoria';
     $('#sotto').textContent = ''; $('#conta').textContent = '';
-    disegna(); colori(); modi(); vai('form');
+    disegna(); colori(); modi(); sollBtn(); vai('form');
   }
 
   function disegna() {
@@ -376,13 +379,14 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     if (ripeti !== 'sett' && !start) return err('Scegli il giorno di inizio.');
     if (start && end && end < start) return err('La data di fine è prima di quella di inizio.');
     const vecchio = db.items.find(x => x.id === editId);
-    const it = { id: editId || Date.now().toString(36), name, note: $('#nota').value.trim(), times: t, days: ripeti === 'sett' ? [...giorni] : [], ripeti, ogni, start, end, color: colore, creato: vecchio ? vecchio.creato : iso(new Date()) };
+    const it = { id: editId || Date.now().toString(36), name, note: $('#nota').value.trim(), times: t, days: ripeti === 'sett' ? [...giorni] : [], ripeti, ogni, solleciti, start, end, color: colore, creato: vecchio ? vecchio.creato : iso(new Date()) };
     const i = db.items.findIndex(x => x.id === editId);
     if (i >= 0) db.items[i] = it; else db.items.push(it);
     store(); pianifica(); vai('lista');
   };
 
   // ---------- Notifiche (Capacitor, solo nell'app Android) ----------
+  const SOLLECITI = [0, 30, 60]; // minuti dopo l'orario: la notifica e i due solleciti
   const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
 
   async function permessi() {
@@ -407,50 +411,58 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
       const pend = await LN.getPending();
       if (pend.notifications.length) await LN.cancel({ notifications: pend.notifications.map(n => ({ id: n.id })) });
       const oggiZ = new Date(); oggiZ.setHours(0, 0, 0, 0);
-      const adesso = new Date(), out = [];
-      let id = 1;
-      const kOggi = iso(oggiZ), presOggi = db.taken[kOggi] || {}, spOggi = db.spost[kOggi] || {};
+      const adesso = new Date(), kOggi = iso(oggiZ), presOggi = db.taken[kOggi] || {}, spOggi = db.spost[kOggi] || {};
       const oraAdesso = z(adesso.getHours()) + ':' + z(adesso.getMinutes());
-      // oggi non deve suonare se è già preso o spostato (e il suo orario non è ancora passato)
-      const salta = (it, t) => t > oraAdesso && (presOggi[it.id + '|' + t] || (spOggi[it.id + '|' + t] && spOggi[it.id + '|' + t] !== t));
+      const sett = [], datate = [];   // sett: si ripetono ogni settimana; datate: una per una
+      const msg = it => ({ title: it.name, body: it.note || "È ora di prenderlo", channelId: 'promemoria' });
+      const scarti = it => it.solleciti === false ? [0] : SOLLECITI;
+      // ora e minuto dell'orario t spostato di m minuti (niente solleciti oltre la mezzanotte)
+      const hm = (t, m) => { const [h, mi] = t.split(':').map(Number), tot = h * 60 + mi + m; return tot < 1440 ? [Math.floor(tot / 60), tot % 60] : null; };
       db.items.forEach(it => {
-        const fisso = (!it.ripeti || it.ripeti === 'sett') && (it.ogni || 1) === 1 && !it.end && (!it.start || it.start <= iso(oggiZ)); // ripete ogni settimana
+        const fisso = (!it.ripeti || it.ripeti === 'sett') && (it.ogni || 1) === 1 && !it.end && (!it.start || it.start <= iso(oggiZ));
         const n = it.ogni || 1;
         const orizzonte = it.ripeti === 'anni' ? Math.min(366 * n + 5, 2000) : it.ripeti === 'mesi' ? Math.max(400, 62 * n) : it.ripeti === 'giorni' ? Math.max(120, 3 * n) : Math.max(60, 14 * n);
-        it.times.forEach(t => {
-          const [h, m] = t.split(':').map(Number);
-          const base = { title: it.name, body: it.note || "È ora di prenderlo", channelId: 'promemoria' };
+        it.times.forEach(t => scarti(it).forEach(off => {
+          const c = hm(t, off); if (!c) return;
+          const [h, m] = c, ora = z(h) + ':' + z(m), key = it.id + '|' + t;
+          // oggi non deve suonare se è già preso o spostato (e quell'orario non è ancora passato)
+          const salta = ora > oraAdesso && (presOggi[key] || (spOggi[key] && spOggi[key] !== t));
           if (fisso) {
             it.days.forEach(d => {
-              if (d === oggiZ.getDay() && salta(it, t)) {
+              if (d === oggiZ.getDay() && salta) {
                 // per oggi niente notifica: le prossime 8 settimane le programmo una per una
                 for (let w = 1; w <= 8; w++) {
                   const at = new Date(oggiZ); at.setDate(at.getDate() + 7 * w); at.setHours(h, m, 0, 0);
-                  out.push({ ...base, id: id++, schedule: { at, allowWhileIdle: true } });
+                  datate.push({ ...msg(it), schedule: { at, allowWhileIdle: true } });
                 }
               } else {
-                out.push({ ...base, id: id++, schedule: { on: { weekday: d + 1, hour: h, minute: m, second: 0 }, allowWhileIdle: true } });
+                sett.push({ ...msg(it), schedule: { on: { weekday: d + 1, hour: h, minute: m, second: 0 }, allowWhileIdle: true } });
               }
             });
           } else {
             for (let i = 0; i < orizzonte; i++) {
               const d = new Date(oggiZ); d.setDate(d.getDate() + i);
-              if (!attivo(it, d) || (i === 0 && salta(it, t))) continue;
+              if (!attivo(it, d) || (i === 0 && salta)) continue;
               const at = new Date(d); at.setHours(h, m, 0, 0);
-              if (at > adesso) out.push({ ...base, id: id++, schedule: { at, allowWhileIdle: true } });
+              if (at > adesso) datate.push({ ...msg(it), schedule: { at, allowWhileIdle: true } });
             }
           }
+        }));
+      });
+      // promemoria spostati solo per oggi: nuovo orario e relativi solleciti, se non è già preso
+      Object.keys(spOggi).forEach(key => {
+        const it = db.items.find(x => x.id === key.split('|')[0]);
+        if (!it || presOggi[key]) return;
+        scarti(it).forEach(off => {
+          const c = hm(spOggi[key], off); if (!c) return;
+          const at = new Date(oggiZ); at.setHours(c[0], c[1], 0, 0);
+          if (at > adesso) datate.push({ ...msg(it), schedule: { at, allowWhileIdle: true } });
         });
       });
-      const spo = spOggi, pres = presOggi;
-      Object.keys(spo).forEach(key => {
-        const it = db.items.find(x => x.id === key.split('|')[0]);
-        if (!it || pres[key]) return;
-        const [h, m] = spo[key].split(':').map(Number), at = new Date(oggiZ);
-        at.setHours(h, m, 0, 0);
-        if (at > adesso) out.push({ id: id++, title: it.name, body: it.note || "È ora di prenderlo", channelId: 'promemoria', schedule: { at, allowWhileIdle: true } });
-      });
-      if (out.length) await LN.schedule({ notifications: out.slice(0, 450) });
+      datate.sort((a, b) => a.schedule.at - b.schedule.at);
+      let id = 1;
+      const out = sett.concat(datate).slice(0, 450).map(x => ({ ...x, id: id++ }));
+      if (out.length) await LN.schedule({ notifications: out });
     } catch (e) { console.log(e); }
   }
 
@@ -485,6 +497,15 @@ nav button.sel{color:var(--rosso);background:var(--rosa);box-shadow:inset 0 5px 
     if (e.target.id === 'spTorna') impostaSposta(spKey.split('|')[1]);
     if (e.target.id === 'spChiudi' || e.target.id === 'sposta') $('#sposta').hidden = true;
   };
+
+  // ---------- Solleciti ----------
+  function sollBtn() {
+    const b = $('#solleciti');
+    b.classList.toggle('pieno', solleciti);
+    b.setAttribute('aria-pressed', solleciti);
+    b.textContent = solleciti ? '✓ Ricordamelo ancora' : 'Non ricordarmelo ancora';
+  }
+  $('#solleciti').onclick = () => { solleciti = !solleciti; sollBtn(); };
 
   // ---------- Ripeti ogni ----------
   const UNITA = { giorni: ['giorno', 'giorni', 60], sett: ['settimana', 'settimane', 12], mesi: ['mese', 'mesi', 12], anni: ['anno', 'anni', 5] };

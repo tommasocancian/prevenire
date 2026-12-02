@@ -12,13 +12,13 @@ Il logo è un'orchidea e il colore principale è il rosso, ma si può cambiare t
 > **Attenzione:** Prevenire è un semplice promemoria, non un dispositivo medico. Non sostituisce il parere del medico
 > e non garantisce che una notifica arrivi sempre: il risparmio energetico di alcuni telefoni può ritardarle o bloccarle.
 
-## Cosa fa
-
 <p align="center">
   <img src="assets/screenshots/oggi.png" width="220" alt="Schermata Oggi">
   <img src="assets/screenshots/calendario.png" width="220" alt="Calendario">
   <img src="assets/screenshots/promemoria.png" width="220" alt="Promemoria">
 </p>
+
+## Cosa fa
 
 - **Oggi**: l'elenco di ciò che c'è da prendere, con il pulsante "L'ho preso" e il conteggio della giornata.
 - **Sposta solo per oggi**: come "Posticipa" di Google Calendar, sposta una dose più avanti solo per oggi senza cambiare il promemoria di sempre.
@@ -26,6 +26,7 @@ Il logo è un'orchidea e il colore principale è il rosso, ma si può cambiare t
 - **Promemoria**: più voci al giorno, con nome, dose o note, più orari (sempre in 24 ore), ripetizione con "Ripeti ogni N giorni / settimane / mesi / anni" (ad esempio una volta al mese o ogni due settimane, scegliendo i giorni), data di inizio e di fine. Scorrendo una voce verso sinistra compaiono *Modifica* ed *Elimina*.
 - **Colore per ogni promemoria** (6 colori morbidi) e tema chiaro, scuro o automatico, con colori poco abbaglianti.
 - Se una dose è già stata segnata come presa prima dell'orario, la notifica di quel giorno non suona.
+- Se non segni la dose come presa, la notifica si ripete dopo 30 e dopo 60 minuti (si può disattivare per ogni promemoria). Appena la segni come presa, i solleciti non suonano più.
 - Le notifiche arrivano anche a schermo spento e sugli smartband collegati al telefono (se la loro app inoltra le notifiche).
 
 ## Installare l'app (solo Android)
